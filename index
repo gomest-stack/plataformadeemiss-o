@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Emissor de Declarações & Orçamentos</title>
+    <!-- Biblioteca CDN para Geração de PDF em Alta Qualidade -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background-color: #f1f5f9; color: #0f172a; min-height: 100vh; }
+
+        /* TELA DE LOGIN */
+        .login-wrapper { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; background: linear-gradient(135deg, #0f172a, #1e293b); }
+        .login-box { background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); width: 100%; max-width: 420px; }
+        .login-box h2 { color: #0f172a; font-size: 24px; margin-bottom: 8px; font-weight: 800; text-align: center; }
+        .login-box p { color: #64748b; font-size: 14px; text-align: center; margin-bottom: 24px; }
+
+        /* CABEÇALHO DO SISTEMA */
+        header { background: #0f172a; color: white; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header-brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; }
+        .user-badge { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+        .role-tag { background: #2563eb; color: white; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+
+        /* NAVEGAÇÃO / ABAS */
+        nav { background: #ffffff; border-bottom: 1px solid #cbd5e1; padding: 0 24px; display: flex; gap: 8px; overflow-x: auto; }
+        .nav-btn { padding: 16px 20px; border: none; background: none; font-weight: 700; font-size: 15px; color: #64748b; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+        .nav-btn:hover { color: #2563eb; }
+        .nav-btn.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+        /* CONTAINER PRINCIPAL */
+        .main-container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+        .card { background: #ffffff; padding: 28px; border-radius: 16px; border: 1px solid #cbd5e1; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 24px; }
+        .card h3 { font-size: 20px; color: #0f172a; margin-bottom: 18px; font-weight: 800; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+
+        /* FORMULÁRIOS & CAMPOS */
+        label { display: block; font-size: 13px; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 6px; margin-top: 14px; }
+        input, select, textarea { width: 100%; padding: 12px 14px; border-radius: 10px; border: 2px solid #cbd5e1; font-size: 15px; font-weight: 600; color: #0f172a; outline: none; transition: border-color 0.2s; }
+        input:focus, select:focus, textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+        
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+
+        /* BOTÕES */
+        button { cursor: pointer; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; padding: 12px 20px; transition: all 0.2s; }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-success { background: #16a34a; color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: #dc2626; color: white; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-dark { background: #0f172a; color: white; }
+        .btn-sm { padding: 8px 12px; font-size: 12px; }
+
+        /* TABELAS DINÂMICAS DE ORÇAMENTO */
+        .items-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+        .items-table th, .items-table td { border: 1px solid #cbd5e1; padding: 10px; text-align: left; }
+        .items-table th { background: #f8fafc; font-size: 13px; font-weight: 800; color: #475569; }
+        
+        .total-box { background: #eff6ff; border: 2px solid #bfdbfe; padding: 16px; border-radius: 12px; margin-top: 16px; display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 800; color: #1e3a8a; }
+
+        /* ESTILO DO DOCUMENTO TIMBRADO (PRÉ-VISUALIZAÇÃO / GERADOR DE PDF) */
+        #pdfPreviewArea { display: none; }
+        .pdf-document { background: #ffffff; width: 100%; max-width: 800px; margin: 0 auto; padding: 40px; border: 1px solid #e2e8f0; font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.6; }
+        .pdf-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 16px; margin-bottom: 30px; }
+        .pdf-header h1 { font-size: 22px; text-transform: uppercase; margin-bottom: 4px; font-weight: bold; }
+        .pdf-header p { font-size: 13px; font-style: italic; color: #333; }
+        .pdf-title { text-align: center; font-size: 20px; font-weight: bold; text-transform: uppercase; margin: 30px 0; letter-spacing: 1px; }
+        .pdf-body { font-size: 16px; text-align: justify; margin-bottom: 40px; text-indent: 40px; }
+        
+        .pdf-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
+        .pdf-table th, .pdf-table td { border: 1px solid #000; padding: 8px 12px; }
+        .pdf-table th { background: #f2f2f2; font-weight: bold; }
+
+        .pdf-footer { margin-top: 60px; text-align: center; page-break-inside: avoid; }
+        .signature-img { max-height: 80px; max-width: 250px; object-fit: contain; margin-bottom: 6px; }
+        .signature-line { border-top: 1px solid #000; width: 280px; margin: 0 auto 6px auto; }
+
+        /* TABELA DE AUDITORIA DE EMISSÕES */
+        .audit-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .audit-table th, .audit-table td { border: 1px solid #cbd5e1; padding: 12px; text-align: left; font-size: 14px; }
+        .audit-table th { background: #f8fafc; font-weight: 800; color: #334155; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. TELA DE LOGIN -->
+    <div id="loginScreen" class="login-wrapper">
+        <div class="login-box">
+            <h2>📜 Acesso ao Sistema</h2>
+            <p>Gerenciador de Declarações & Orçamentos</p>
+            <form onsubmit="realizarLogin(event)">
+                <label>Usuário:</label>
+                <input type="text" id="loginUser" placeholder="Digite seu usuário" required>
+                
+                <label>Senha:</label>
+                <input type="password" id="loginPass" placeholder="Digite sua senha" required>
+                
+                <button type="submit" class="btn-primary" style="width: 100%; margin-top: 24px; padding: 14px;">Entrar no Sistema</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. SISTEMA PRINCIPAL -->
+    <div id="appScreen" style="display: none;">
+        <header>
+            <div class="header-brand">📑 Emissor de Documentos</div>
+            <div class="user-badge">
+                <span>Olá, <strong id="userNameDisplay">--</strong></span>
+                <span id="userRoleDisplay" class="role-tag">--</span>
+                <button class="btn-danger btn-sm" onclick="deslogar()">Sair</button>
+            </div>
+        </header>
+
+        <nav>
+            <button class="nav-btn active" onclick="mostrarAba('emitirDoc')">✍️ Emitir Declaração</button>
+            <button class="nav-btn" onclick="mostrarAba('emitirOrcamento')">💰 Emitir Orçamento Terapia</button>
+            <button class="nav-btn" onclick="mostrarAba('historico')">📜 Histórico de Emissões</button>
+            <button id="navAdminBtn" class="nav-btn" onclick="mostrarAba('adminPanel')" style="display: none;">⚙️ Painel de Controle (Admin)</button>
+        </nav>
+
+        <div class="main-container">
+
+            <!-- ABA A: EMISSÃO DE DECLARAÇÃO PADRÃO -->
+            <div id="abaEmitirDoc" class="tab-content">
+                <div class="card">
+                    <h3>Emissão de Declaração</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label>Selecione o Modelo de Declaração:</label>
+                            <select id="selectModeloDoc" onchange="carregarTextoModelo()"></select>
+                        </div>
+                        <div>
+                            <label>Data de Emissão (Automática):</label>
+                            <input type="text" id="docData" readonly>
+                        </div>
+                    </div>
+
+                    <div class="grid-2">
+                        <div>
+                            <label>Nome Completo do Cliente / Paciente:</label>
+                            <input type="text" id="docNomePaciente" placeholder="Ex: Maria Oliveira">
+                        </div>
+                        <div>
+                            <label>Documento / CPF (Opcional):</label>
+                            <input type="text" id="docCpfPaciente" placeholder="Ex: 000.000.000-00">
+                        </div>
+                    </div>
+
+                    <label>Texto da Declaração (Editável):</label>
+                    <textarea id="docTextoCorpo" rows="6" placeholder="O texto do modelo aparecerá aqui..."></textarea>
+
+                    <label>Assinatura Responsável:</label>
+                    <select id="selectAssinaturaDoc"></select>
+
+                    <button class="btn-success" style="width: 100%; margin-top: 20px; font-size: 16px; padding: 16px;" onclick="gerarPDFDeclaracao()">📄 Gerar e Baixar PDF Timbrado</button>
+                </div>
+            </div>
+
+            <!-- ABA B: EMISSÃO DE ORÇAMENTO DE TERAPIAS -->
+            <div id="abaEmitirOrcamento" class="tab-content" style="display: none;">
+                <div class="card">
+                    <h3>Orçamento de Terapias / Serviços</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label>Nome do Cliente / Paciente:</label>
+                            <input type="text" id="orcNomePaciente" placeholder="Ex: João Silva">
+                        </div>
+                        <div>
+                            <label>Data de Emissão:</label>
+                            <input type="text" id="orcData" readonly>
+                        </div>
+                    </div>
+
+                    <h4 style="margin-top: 20px; font-size: 16px; color: #0f172a;">Itens de Terapia / Tratamento</h4>
+                    
+                    <div class="grid-3" style="align-items: end; margin-top: 10px;">
+                        <div>
+                            <label>Selecionar Terapia:</label>
+                            <select id="selectTerapiaCadastrada" onchange="preencherPrecoTerapia()"></select>
+                        </div>
+                        <div>
+                            <label>Quantidade de Sessões:</label>
+                            <input type="number" id="itemQtd" value="1" min="1">
+                        </div>
+                        <div>
+                            <label>Valor Unitário (R$):</label>
+                            <input type="number" id="itemValor" step="0.01" value="0.00">
+                        </div>
+                    </div>
+                    <button class="btn-primary btn-sm" style="margin-top: 12px;" onclick="adicionarItemOrcamento()">+ Adicionar Item ao Orçamento</button>
+
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Terapia / Serviço</th>
+                                <th>Qtd</th>
+                                <th>Valor Unit.</th>
+                                <th>Subtotal</th>
+                                <th>Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyOrcamentoItems"></tbody>
+                    </table>
+
+                    <div class="total-box">
+                        <span>VALOR TOTAL DO ORÇAMENTO:</span>
+                        <span id="valorTotalOrcamentoDisplay">R$ 0,00</span>
+                    </div>
+
+                    <label style="margin-top: 20px;">Assinatura Responsável:</label>
+                    <select id="selectAssinaturaOrc"></select>
+
+                    <button class="btn-success" style="width: 100%; margin-top: 20px; font-size: 16px; padding: 16px;" onclick="gerarPDFOrcamento()">📄 Gerar e Baixar Orçamento em PDF</button>
+                </div>
+            </div>
+
+            <!-- ABA C: HISTÓRICO / AUDITORIA DE EMISSÕES -->
+            <div id="abaHistorico" class="tab-content" style="display: none;">
+                <div class="card">
+                    <h3>📜 Histórico de Emissões & Auditoria</h3>
+                    <p style="color: #64748b; font-size: 14px; margin-bottom: 16px;">Registro completo de todas as declarações e orçamentos gerados na plataforma.</p>
+                    
+                    <div style="overflow-x: auto;">
+                        <table class="audit-table">
+                            <thead>
+                                <tr>
+                                    <th>Data / Hora</th>
+                                    <th>Tipo de Documento</th>
+                                    <th>Cliente / Paciente</th>
+                                    <th>Emitido Por (Usuário)</th>
+                                    <th>Valor Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyHistorico"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA D: PAINEL DE CONTROLE ADMIN -->
+            <div id="abaAdminPanel" class="tab-content" style="display: none;">
+                
+                <!-- GERENCIAR DADOS DA EMPRESA -->
+                <div class="card">
+                    <h3>🏢 Cabeçalho e Dados da Empresa</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label>Nome / Razão Social da Empresa:</label>
+                            <input type="text" id="empresaNome" value="Clínica Integrada de Saúde & Terapias">
+                        </div>
+                        <div>
+                            <label>Subtítulo / Especialidades:</label>
+                            <input type="text" id="empresaSub" value="Psicoterapia • Fonoaudiologia • Terapia Ocupacional">
+                        </div>
+                    </div>
+                    <label>Endereço e Contatos (Rodapé):</label>
+                    <input type="text" id="empresaContato" value="Rua Central, 100 - Centro | Tel: (00) 99999-9999 | CNPJ: 00.000.000/0001-00">
+                    <button class="btn-primary" style="margin-top: 14px;" onclick="salvarDadosEmpresa()">Salvar Dados da Empresa</button>
+                </div>
+
+                <!-- GERENCIAR ASSINATURAS DIGITALIZADAS -->
+                <div class="card">
+                    <h3>✍️ Gerenciar Assinaturas Salvas</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label>Nome do Profesional:</label>
+                            <input type="text" id="novoNomeAssinatura" placeholder="Ex: Dra. Ana Paula - Terapias">
+                        </div>
+                        <div>
+                            <label>Upload da Imagem da Assinatura (Foto/Escaneada):</label>
+                            <input type="file" id="novoArquivoAssinatura" accept="image/*">
+                        </div>
+                    </div>
+                    <button class="btn-success" style="margin-top: 14px;" onclick="cadastrarAssinatura()">+ Cadastrar Nova Assinatura</button>
+
+                    <h4 style="margin-top: 20px;">Assinaturas Cadastradas:</h4>
+                    <div id="listaAssinaturasCadastradas" style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px;"></div>
+                </div>
+
+                <!-- GERENCIAR MODELOS DE DECLARAÇÃO -->
+                <div class="card">
+                    <h3>📝 Modelos de Declaração Editáveis</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label>Título do Novo Modelo:</label>
+                            <input type="text" id="novoTituloModelo" placeholder="Ex: Declaração de Acompanhamento">
+                        </div>
+                    </div>
+                    <label>Texto Padrão (Use {NOME} para o cliente e {DATA} para a data atual):</label>
+                    <textarea id="novoTextoModelo" rows="4" placeholder="Declaramos para os devidos fins que o(a) Sr(a) {NOME} compareceu ao atendimento no dia {DATA}..."></textarea>
+                    <button class="btn-primary" style="margin-top: 12px;" onclick="cadastrarModeloDoc()">+ Adicionar Modelo</button>
+                </div>
+
+                <!-- GERENCIAR CATÁLOGO DE TERAPIAS -->
+                <div class="card">
+                    <h3>💡 Catálogo de Terapias e Valores</h3>
+                    <div class="grid-2">
+                        <div>
+                            <label>Nome da Terapia / Serviço:</label>
+                            <input type="text" id="novaTerapiaNome" placeholder="Ex: Psicoterapia Individual">
+                        </div>
+                        <div>
+                            <label>Valor Unitário Padrão (R$):</label>
+                            <input type="number" id="novaTerapiaValor" step="0.01" placeholder="150.00">
+                        </div>
+                    </div>
+                    <button class="btn-primary" style="margin-top: 12px;" onclick="cadastrarTerapia()">+ Cadastrar Terapia</button>
+                </div>
+
+                <!-- GERENCIAR USUÁRIOS E ACESSOS -->
+                <div class="card">
+                    <h3>👥 Gerenciamento de Usuários do Sistema</h3>
+                    <div class="grid-3">
+                        <div>
+                            <label>Nome do Colaborador:</label>
+                            <input type="text" id="novoUserNome" placeholder="Ex: Carlos Silva">
+                        </div>
+                        <div>
+                            <label>Usuário de Login:</label>
+                            <input type="text" id="novoUserLogin" placeholder="carlos">
+                        </div>
+                        <div>
+                            <label>Senha:</label>
+                            <input type="password" id="novoUserSenha" placeholder="***">
+                        </div>
+                    </div>
+                    <label>Tipo de Permissão:</label>
+                    <select id="novoUserRole">
+                        <option value="USER">Usuário Comum (Apenas Emissão)</option>
+                        <option value="ADMIN">Administrador (Acesso Total)</option>
+                    </select>
+                    <button class="btn-primary" style="margin-top: 14px;" onclick="cadastrarUsuario()">+ Criar Usuário</button>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AREA INVISÍVEL PARA FORMATAR E GERAR O PDF -->
+    <div id="pdfPreviewArea">
+        <div id="documentoPDF" class="pdf-document">
+            <div class="pdf-header">
+                <h1 id="pdfHeaderNome">CLÍNICA DE SAÚDE</h1>
+                <p id="pdfHeaderSub">Atendimento Especializado</p>
+            </div>
+            
+            <div id="pdfTituloDoc" class="pdf-title">DECLARAÇÃO</div>
+            <div id="pdfCorpoDoc" class="pdf-body"></div>
+
+            <div id="pdfTabelaArea" style="display: none;">
+                <table class="pdf-table">
+                    <thead>
+                        <tr>
+                            <th>Serviço / Terapia</th>
+                            <th>Qtd</th>
+                            <th>Valor Unit.</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pdfTbodyItens"></tbody>
+                </table>
+                <div style="text-align: right; font-size: 16px; font-weight: bold; margin-top: 10px;" id="pdfTotalValor"></div>
+            </div>
+
+            <div class="pdf-footer">
+                <div id="pdfAssinaturaImgArea"></div>
+                <div class="signature-line"></div>
+                <div id="pdfNomeAssinaturaDisplay" style="font-size: 14px; font-weight: bold;"></div>
+                <div id="pdfDataDisplay" style="margin-top: 15px; font-size: 13px; font-style: italic;"></div>
+                <div id="pdfRodapeContato" style="margin-top: 40px; font-size: 10px; color: #555; border-top: 1px solid #ccc; padding-top: 6px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT DE FUNCIONAMENTO DO SISTEMA -->
+    <script>
+        // BANCO DE DADOS LOCAL (LocalStorage)
+        let usuarioLogado = null;
+        let itensOrcamentoAtual = [];
+
+        function initDatabase() {
+            if (!localStorage.getItem('sys_users')) {
+                const defaultUsers = [
+                    { id: 1, nome: 'Administrador', login: 'admin', pass: '123', role: 'ADMIN' },
+                    { id: 2, nome: 'Terapeuta Exemplo', login: 'terapeuta', pass: '123', role: 'USER' }
+                ];
+                localStorage.setItem('sys_users', JSON.stringify(defaultUsers));
+            }
+
+            if (!localStorage.getItem('sys_modelos')) {
+                const defaultModelos = [
+                    { id: 1, titulo: 'Declaração de Comparecimento', texto: 'Declaramos para os devidos fins que o(a) Sr(a) {NOME}, inscrito(a) sob o documento nº {CPF}, compareceu a este estabelecimento no dia {DATA} para atendimento especializado.' },
+                    { id: 2, titulo: 'Declaração de Acompanhamento', texto: 'Declaramos que o(a) Sr(a) {NOME} esteve presente nesta data ({DATA}) acompanhando o tratamento médico/terapêutico.' }
+                ];
+                localStorage.setItem('sys_modelos', JSON.stringify(defaultModelos));
+            }
+
+            if (!localStorage.getItem('sys_terapias')) {
+                const defaultTerapias = [
+                    { id: 1, nome: 'Psicoterapia Individual', valor: 150.00 },
+                    { id: 2, nome: 'Terapia Ocupacional', valor: 180.00 },
+                    { id: 3, nome: 'Fonoaudiologia', valor: 160.00 },
+                    { id: 4, nome: 'Avaliação Neuropsicológica', valor: 350.00 }
+                ];
+                localStorage.setItem('sys_terapias', JSON.stringify(defaultTerapias));
+            }
+
+            if (!localStorage.getItem('sys_assinaturas')) {
+                localStorage.setItem('sys_assinaturas', JSON.stringify([]));
+            }
+
+            if (!localStorage.getItem('sys_historico')) {
+                localStorage.setItem('sys_historico', JSON.stringify([]));
+            }
+
+            if (!localStorage.getItem('sys_empresa')) {
+                const defaultEmpresa = {
+                    nome: 'Clínica Integrada de Saúde & Terapias',
+                    sub: 'Psicoterapia • Fonoaudiologia • Terapia Ocupacional',
+                    contato: 'Rua Central, 100 - Centro | Tel: (00) 99999-9999 | CNPJ: 00.000.000/0001-00'
+                };
+                localStorage.setItem('sys_empresa', JSON.stringify(defaultEmpresa));
+            }
+        }
+
+        // SISTEMA DE LOGIN & LOGOUT
+        function realizarLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('loginUser').value.trim();
+            const p = document.getElementById('loginPass').value.trim();
+
+            const users = JSON.parse(localStorage.getItem('sys_users'));
+            const found = users.find(x => x.login === u && x.pass === p);
+
+            if (found) {
+                usuarioLogado = found;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appScreen').style.display = 'block';
+                
+                document.getElementById('userNameDisplay').innerText = found.nome;
+                document.getElementById('userRoleDisplay').innerText = found.role;
+
+                if (found.role === 'ADMIN') {
+                    document.getElementById('navAdminBtn').style.display = 'inline-block';
+                } else {
+                    document.getElementById('navAdminBtn').style.display = 'none';
+                }
+
+                carregarCamposIniciais();
+            } else {
+                alert('Usuário ou senha incorretos!');
+            }
+        }
+
+        function deslogar() {
+            usuarioLogado = null;
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('appScreen').style.display = 'none';
+        }
+
+        function mostrarAba(abaId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+            if (abaId === 'emitirDoc') {
+                document.getElementById('abaEmitirDoc').style.display = 'block';
+                event.target.classList.add('active');
+            } else if (abaId === 'emitirOrcamento') {
+                document.getElementById('abaEmitirOrcamento').style.display = 'block';
+                event.target.classList.add('active');
+            } else if (abaId === 'historico') {
+                document.getElementById('abaHistorico').style.display = 'block';
+                event.target.classList.add('active');
+                renderizarHistorico();
+            } else if (abaId === 'adminPanel') {
+                document.getElementById('abaAdminPanel').style.display = 'block';
+                event.target.classList.add('active');
+                renderizarPainelAdmin();
+            }
+        }
+
+        function carregarCamposIniciais() {
+            const hoje = new Date().toLocaleDateString('pt-BR');
+            document.getElementById('docData').value = hoje;
+            document.getElementById('orcData').value = hoje;
+
+            // Carregar Select de Modelos
+            const modelos = JSON.parse(localStorage.getItem('sys_modelos'));
+            const selectMod = document.getElementById('selectModeloDoc');
+            selectMod.innerHTML = modelos.map(m => `<option value="${m.id}">${m.titulo}</option>`).join('');
+            carregarTextoModelo();
+
+            // Carregar Select de Terapias
+            const terapias = JSON.parse(localStorage.getItem('sys_terapias'));
+            const selectTer = document.getElementById('selectTerapiaCadastrada');
+            selectTer.innerHTML = terapias.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
+            preencherPrecoTerapia();
+
+            // Carregar Select de Assinaturas
+            const assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
+            const selectAssDoc = document.getElementById('selectAssinaturaDoc');
+            const selectAssOrc = document.getElementById('selectAssinaturaOrc');
+            
+            const opts = assinaturas.length > 0 
+                ? assinaturas.map(a => `<option value="${a.id}">${a.nome}</option>`).join('')
+                : '<option value="">Sem assinatura cadastrada</option>';
+            
+            selectAssDoc.innerHTML = opts;
+            selectAssOrc.innerHTML = opts;
+        }
+
+        function carregarTextoModelo() {
+            const id = parseInt(document.getElementById('selectModeloDoc').value);
+            const modelos = JSON.parse(localStorage.getItem('sys_modelos'));
+            const mod = modelos.find(m => m.id === id);
+            if (mod) {
+                document.getElementById('docTextoCorpo').value = mod.texto;
+            }
+        }
+
+        function preencherPrecoTerapia() {
+            const id = parseInt(document.getElementById('selectTerapiaCadastrada').value);
+            const terapias = JSON.parse(localStorage.getItem('sys_terapias'));
+            const ter = terapias.find(t => t.id === id);
+            if (ter) {
+                document.getElementById('itemValor').value = ter.valor.toFixed(2);
+            }
+        }
+
+        // ORÇAMENTO DINÂMICO
+        function adicionarItemOrcamento() {
+            const select = document.getElementById('selectTerapiaCadastrada');
+            const nomeTerapia = select.options[select.selectedIndex].text;
+            const qtd = parseInt(document.getElementById('itemQtd').value) || 1;
+            const valor = parseFloat(document.getElementById('itemValor').value) || 0;
+            const subtotal = qtd * valor;
+
+            itensOrcamentoAtual.push({ nome: nomeTerapia, qtd, valor, subtotal });
+            renderizarItensOrcamento();
+        }
+
+        function removerItemOrcamento(index) {
+            itensOrcamentoAtual.splice(index, 1);
+            renderizarItensOrcamento();
+        }
+
+        function renderizarItensOrcamento() {
+            const tbody = document.getElementById('tbodyOrcamentoItems');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            itensOrcamentoAtual.forEach((item, index) => {
+                total += item.subtotal;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.nome}</td>
+                        <td>${item.qtd}</td>
+                        <td>R$ ${item.valor.toFixed(2)}</td>
+                        <td>R$ ${item.subtotal.toFixed(2)}</td>
+                        <td><button class="btn-danger btn-sm" onclick="removerItemOrcamento(${index})">X</button></td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('valorTotalOrcamentoDisplay').innerText = `R$ ${total.toFixed(2)}`;
+        }
+
+        // GERADOR DE PDF TIMBRADO
+        function prepararHeaderPDF() {
+            const emp = JSON.parse(localStorage.getItem('sys_empresa'));
+            document.getElementById('pdfHeaderNome').innerText = emp.nome;
+            document.getElementById('pdfHeaderSub').innerText = emp.sub;
+            document.getElementById('pdfRodapeContato').innerText = emp.contato;
+        }
+
+        function aplicarAssinaturaPDF(selectId) {
+            const idAss = parseInt(document.getElementById(selectId).value);
+            const assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
+            const ass = assinaturas.find(a => a.id === idAss);
+
+            const imgDiv = document.getElementById('pdfAssinaturaImgArea');
+            const nomeDiv = document.getElementById('pdfNomeAssinaturaDisplay');
+
+            if (ass) {
+                imgDiv.innerHTML = `<img src="${ass.foto}" class="signature-img">`;
+                nomeDiv.innerText = ass.nome;
+            } else {
+                imgDiv.innerHTML = '';
+                nomeDiv.innerText = usuarioLogado.nome;
+            }
+        }
+
+        function gerarPDFDeclaracao() {
+            const nome = document.getElementById('docNomePaciente').value.trim();
+            const cpf = document.getElementById('docCpfPaciente').value.trim();
+            let texto = document.getElementById('docTextoCorpo').value;
+            const data = document.getElementById('docData').value;
+
+            if (!nome) { alert('Digite o nome do paciente/cliente!'); return; }
+
+            prepararHeaderPDF();
+            
+            // Substituição de variáveis
+            texto = texto.replace(/{NOME}/g, nome).replace(/{CPF}/g, cpf).replace(/{DATA}/g, data);
+
+            const selectMod = document.getElementById('selectModeloDoc');
+            const tituloDoc = selectMod.options[selectMod.selectedIndex].text;
+
+            document.getElementById('pdfTituloDoc').innerText = tituloDoc;
+            document.getElementById('pdfCorpoDoc').innerText = texto;
+            document.getElementById('pdfTabelaArea').style.display = 'none';
+            document.getElementById('pdfDataDisplay').innerText = `Emissão realizada em ${data}.`;
+
+            aplicarAssinaturaPDF('selectAssinaturaDoc');
+
+            // Registrar no Histórico
+            registrarHistorico(tituloDoc, nome, 'N/A');
+
+            // Baixar PDF
+            const element = document.getElementById('documentoPDF');
+            html2pdf().set({
+                margin: 10,
+                filename: `${tituloDoc}_${nome}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(element).save();
+        }
+
+        function gerarPDFOrcamento() {
+            const nome = document.getElementById('orcNomePaciente').value.trim();
+            const data = document.getElementById('orcData').value;
+
+            if (!nome) { alert('Digite o nome do cliente!'); return; }
+            if (itensOrcamentoAtual.length === 0) { alert('Adicione pelo menos uma terapia ao orçamento!'); return; }
+
+            prepararHeaderPDF();
+
+            document.getElementById('pdfTituloDoc').innerText = 'ORÇAMENTO DE TRATAMENTO / TERAPIAS';
+            document.getElementById('pdfCorpoDoc').innerText = `Apresentamos a proposta de orçamento para a realização dos serviços terapêuticos descritos abaixo, solicitados por ${nome}.`;
+            
+            document.getElementById('pdfTabelaArea').style.display = 'block';
+            
+            const tbody = document.getElementById('pdfTbodyItens');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            itensOrcamentoAtual.forEach(item => {
+                total += item.subtotal;
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${item.nome}</td>
+                        <td>${item.qtd}</td>
+                        <td>R$ ${item.valor.toFixed(2)}</td>
+                        <td>R$ ${item.subtotal.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('pdfTotalValor').innerText = `VALOR TOTAL: R$ ${total.toFixed(2)}`;
+            document.getElementById('pdfDataDisplay').innerText = `Orçamento válido por 30 dias. Emissão em ${data}.`;
+
+            aplicarAssinaturaPDF('selectAssinaturaOrc');
+
+            // Registrar no Histórico
+            registrarHistorico('Orçamento de Terapias', nome, `R$ ${total.toFixed(2)}`);
+
+            // Baixar PDF
+            const element = document.getElementById('documentoPDF');
+            html2pdf().set({
+                margin: 10,
+                filename: `Orcamento_${nome}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            }).from(element).save();
+        }
+
+        // AUDITORIA E HISTÓRICO
+        function registrarHistorico(tipo, cliente, valor) {
+            const historico = JSON.parse(localStorage.getItem('sys_historico'));
+            const agora = new Date();
+            const dataHora = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR');
+
+            historico.unshift({
+                dataHora,
+                tipo,
+                cliente,
+                usuario: usuarioLogado.nome,
+                valor
+            });
+
+            localStorage.setItem('sys_historico', JSON.stringify(historico));
+        }
+
+        function renderizarHistorico() {
+            const historico = JSON.parse(localStorage.getItem('sys_historico'));
+            const tbody = document.getElementById('tbodyHistorico');
+            tbody.innerHTML = '';
+
+            historico.forEach(h => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${h.dataHora}</td>
+                        <td><strong>${h.tipo}</strong></td>
+                        <td>${h.cliente}</td>
+                        <td><span class="role-tag">${h.usuario}</span></td>
+                        <td>${h.valor}</td>
+                    </tr>
+                `;
+            });
+        }
+
+        // PAINEL DE CONTROLE (ADMIN)
+        function renderizarPainelAdmin() {
+            const assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
+            const divAss = document.getElementById('listaAssinaturasCadastradas');
+            divAss.innerHTML = '';
+
+            assinaturas.forEach(a => {
+                divAss.innerHTML += `
+                    <div style="border: 1px solid #cbd5e1; padding: 10px; border-radius: 10px; text-align: center; background: #f8fafc;">
+                        <img src="${a.foto}" style="max-height: 50px; display: block; margin: 0 auto 6px;">
+                        <span style="font-size: 12px; font-weight: bold;">${a.nome}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function cadastrarAssinatura() {
+            const nome = document.getElementById('novoNomeAssinatura').value.trim();
+            const fileInput = document.getElementById('novoArquivoAssinatura');
+
+            if (!nome || fileInput.files.length === 0) { alert('Preencha o nome e selecione a foto da assinatura!'); return; }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
+                assinaturas.push({ id: Date.now(), nome, foto: e.target.result });
+                localStorage.setItem('sys_assinaturas', JSON.stringify(assinaturas));
+                alert('Assinatura cadastrada com sucesso!');
+                carregarCamposIniciais();
+                renderizarPainelAdmin();
+            };
+            reader.readAsDataURL(fileInput.files[0]);
+        }
+
+        function cadastrarModeloDoc() {
+            const titulo = document.getElementById('novoTituloModelo').value.trim();
+            const texto = document.getElementById('novoTextoModelo').value.trim();
+
+            if (!titulo || !texto) { alert('Preencha o título e o texto do modelo!'); return; }
+
+            const modelos = JSON.parse(localStorage.getItem('sys_modelos'));
+            modelos.push({ id: Date.now(), titulo, texto });
+            localStorage.setItem('sys_modelos', JSON.stringify(modelos));
+            alert('Modelo adicionado com sucesso!');
+            carregarCamposIniciais();
+        }
+
+        function cadastrarTerapia() {
+            const nome = document.getElementById('novaTerapiaNome').value.trim();
+            const valor = parseFloat(document.getElementById('novaTerapiaValor').value) || 0;
+
+            if (!nome) { alert('Digite o nome da terapia!'); return; }
+
+            const terapias = JSON.parse(localStorage.getItem('sys_terapias'));
+            terapias.push({ id: Date.now(), nome, valor });
+            localStorage.setItem('sys_terapias', JSON.stringify(terapias));
+            alert('Terapia cadastrada com sucesso!');
+            carregarCamposIniciais();
+        }
+
+        function cadastrarUsuario() {
+            const nome = document.getElementById('novoUserNome').value.trim();
+            const login = document.getElementById('novoUserLogin').value.trim();
+            const pass = document.getElementById('novoUserSenha').value.trim();
+            const role = document.getElementById('novoUserRole').value;
+
+            if (!nome || !login || !pass) { alert('Preencha todos os campos do usuário!'); return; }
+
+            const users = JSON.parse(localStorage.getItem('sys_users'));
+            users.push({ id: Date.now(), nome, login, pass, role });
+            localStorage.setItem('sys_users', JSON.stringify(users));
+            alert(`Usuário ${nome} criado com sucesso!`);
+        }
+
+        function salvarDadosEmpresa() {
+            const emp = {
+                nome: document.getElementById('empresaNome').value,
+                sub: document.getElementById('empresaSub').value,
+                contato: document.getElementById('empresaContato').value
+            };
+            localStorage.setItem('sys_empresa', JSON.stringify(emp));
+            alert('Dados da empresa atualizados com sucesso!');
+        }
+
+        // Inicializa o sistema ao carregar a página
+        initDatabase();
+    </script>
+</body>
+</html>
