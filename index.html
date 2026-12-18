@@ -41,6 +41,14 @@
         .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
         .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
 
+        /* BARRA DE FERRAMENTAS ESTILO WORD */
+        .word-toolbar { background: #f8fafc; border: 2px solid #cbd5e1; border-bottom: none; border-radius: 10px 10px 0 0; padding: 8px 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .word-toolbar button { padding: 6px 12px; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; font-weight: 700; color: #334155; font-size: 13px; cursor: pointer; }
+        .word-toolbar button:hover { background: #2563eb; color: white; border-color: #2563eb; }
+        
+        .word-editor { background: #ffffff; border: 2px solid #cbd5e1; border-radius: 0 0 10px 10px; padding: 16px; min-height: 200px; max-height: 400px; overflow-y: auto; font-size: 15px; line-height: 1.6; outline: none; }
+        .word-editor:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+
         /* BOTÕES */
         button { cursor: pointer; border: none; border-radius: 10px; font-weight: 800; font-size: 14px; padding: 12px 20px; transition: all 0.2s; }
         .btn-primary { background: #2563eb; color: white; }
@@ -49,7 +57,7 @@
         .btn-success:hover { background: #15803d; }
         .btn-danger { background: #dc2626; color: white; }
         .btn-danger:hover { background: #b91c1c; }
-        .btn-dark { background: #0f172a; color: white; }
+        .btn-warning { background: #d97706; color: white; }
         .btn-sm { padding: 8px 12px; font-size: 12px; }
 
         /* TABELAS DINÂMICAS DE ORÇAMENTO */
@@ -62,17 +70,20 @@
         /* ESTILO DO DOCUMENTO TIMBRADO (PRÉ-VISUALIZAÇÃO / GERADOR DE PDF) */
         #pdfPreviewArea { display: none; }
         .pdf-document { background: #ffffff; width: 100%; max-width: 800px; margin: 0 auto; padding: 40px; border: 1px solid #e2e8f0; font-family: 'Times New Roman', Times, serif; color: #000; line-height: 1.6; }
-        .pdf-header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 16px; margin-bottom: 30px; }
-        .pdf-header h1 { font-size: 22px; text-transform: uppercase; margin-bottom: 4px; font-weight: bold; }
-        .pdf-header p { font-size: 13px; font-style: italic; color: #333; }
-        .pdf-title { text-align: center; font-size: 20px; font-weight: bold; text-transform: uppercase; margin: 30px 0; letter-spacing: 1px; }
-        .pdf-body { font-size: 16px; text-align: justify; margin-bottom: 40px; text-indent: 40px; }
+        
+        .pdf-header-img { width: 100%; max-height: 140px; object-fit: contain; margin-bottom: 24px; }
+        .pdf-header-text { text-align: center; border-bottom: 2px solid #000; padding-bottom: 16px; margin-bottom: 30px; }
+        .pdf-header-text h1 { font-size: 22px; text-transform: uppercase; margin-bottom: 4px; font-weight: bold; }
+        .pdf-header-text p { font-size: 13px; font-style: italic; color: #333; }
+        
+        .pdf-title { text-align: center; font-size: 20px; font-weight: bold; text-transform: uppercase; margin: 24px 0; letter-spacing: 1px; }
+        .pdf-body { font-size: 16px; text-align: justify; margin-bottom: 30px; }
         
         .pdf-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; }
         .pdf-table th, .pdf-table td { border: 1px solid #000; padding: 8px 12px; }
         .pdf-table th { background: #f2f2f2; font-weight: bold; }
 
-        .pdf-footer { margin-top: 60px; text-align: center; page-break-inside: avoid; }
+        .pdf-footer { margin-top: 50px; text-align: center; page-break-inside: avoid; }
         .signature-img { max-height: 80px; max-width: 250px; object-fit: contain; margin-bottom: 6px; }
         .signature-line { border-top: 1px solid #000; width: 280px; margin: 0 auto 6px auto; }
 
@@ -80,6 +91,10 @@
         .audit-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
         .audit-table th, .audit-table td { border: 1px solid #cbd5e1; padding: 12px; text-align: left; font-size: 14px; }
         .audit-table th { background: #f8fafc; font-weight: 800; color: #334155; }
+
+        /* CARD DE ASSINATURAS NO ADMIN */
+        .ass-card { background: #f8fafc; border: 2px solid #cbd5e1; border-radius: 12px; padding: 14px; text-align: center; min-width: 180px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 8px; }
+        .ass-card img { max-height: 55px; object-fit: contain; }
     </style>
 </head>
 <body>
@@ -121,7 +136,7 @@
 
         <div class="main-container">
 
-            <!-- ABA A: EMISSÃO DE DECLARAÇÃO PADRÃO -->
+            <!-- ABA A: EMISSÃO DE DECLARAÇÃO PADRÃO COM EDITOR TIPO WORD -->
             <div id="abaEmitirDoc" class="tab-content">
                 <div class="card">
                     <h3>Emissão de Declaração</h3>
@@ -139,16 +154,28 @@
                     <div class="grid-2">
                         <div>
                             <label>Nome Completo do Cliente / Paciente:</label>
-                            <input type="text" id="docNomePaciente" placeholder="Ex: Maria Oliveira">
+                            <input type="text" id="docNomePaciente" placeholder="Ex: Maria Oliveira" oninput="atualizarVariaveisTexto()">
                         </div>
                         <div>
                             <label>Documento / CPF (Opcional):</label>
-                            <input type="text" id="docCpfPaciente" placeholder="Ex: 000.000.000-00">
+                            <input type="text" id="docCpfPaciente" placeholder="Ex: 000.000.000-00" oninput="atualizarVariaveisTexto()">
                         </div>
                     </div>
 
-                    <label>Texto da Declaração (Editável):</label>
-                    <textarea id="docTextoCorpo" rows="6" placeholder="O texto do modelo aparecerá aqui..."></textarea>
+                    <label>Texto da Declaração (Editor Visual Estilo Word):</label>
+                    
+                    <!-- BARRA DE FERRAMENTAS DO EDITOR -->
+                    <div class="word-toolbar">
+                        <button type="button" onclick="execCmd('bold')"><b>B</b> Negrito</button>
+                        <button type="button" onclick="execCmd('italic')"><i>I</i> Itálico</button>
+                        <button type="button" onclick="execCmd('underline')"><u>U</u> Sublinhado</button>
+                        <button type="button" onclick="execCmd('justifyLeft')">⬅️ Esquerda</button>
+                        <button type="button" onclick="execCmd('justifyCenter')">↔️ Centro</button>
+                        <button type="button" onclick="execCmd('justifyRight')">➡️ Direita</button>
+                        <button type="button" onclick="execCmd('insertUnorderedList')">• Lista</button>
+                    </div>
+                    <!-- FOLHA DO EDITOR DE TEXTO -->
+                    <div id="docTextoCorpo" class="word-editor" contenteditable="true"></div>
 
                     <label>Assinatura Responsável:</label>
                     <select id="selectAssinaturaDoc"></select>
@@ -241,9 +268,9 @@
             <!-- ABA D: PAINEL DE CONTROLE ADMIN -->
             <div id="abaAdminPanel" class="tab-content" style="display: none;">
                 
-                <!-- GERENCIAR DADOS DA EMPRESA -->
+                <!-- GERENCIAR DADOS DA EMPRESA & PAPEL TIMBRADO -->
                 <div class="card">
-                    <h3>🏢 Cabeçalho e Dados da Empresa</h3>
+                    <h3>🏢 Cabeçalho e Papel Timbrado da Empresa</h3>
                     <div class="grid-2">
                         <div>
                             <label>Nome / Razão Social da Empresa:</label>
@@ -256,25 +283,37 @@
                     </div>
                     <label>Endereço e Contatos (Rodapé):</label>
                     <input type="text" id="empresaContato" value="Rua Central, 100 - Centro | Tel: (00) 99999-9999 | CNPJ: 00.000.000/0001-00">
-                    <button class="btn-primary" style="margin-top: 14px;" onclick="salvarDadosEmpresa()">Salvar Dados da Empresa</button>
+                    
+                    <!-- UPLOAD DE PAPEL TIMBRADO / CABEÇALHO PERSONALIZADO -->
+                    <label style="margin-top: 18px; color: #2563eb;">🖼️ Imagem do Cabeçalho / Papel Timbrado Oficial:</label>
+                    <input type="file" id="empresaHeaderFile" accept="image/*" onchange="carregarHeaderTimbrado(event)">
+                    
+                    <div style="margin-top: 10px; display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" id="empresaUsaHeaderImg" style="width: auto;">
+                        <label for="empresaUsaHeaderImg" style="margin: 0; cursor: pointer;">Usar Imagem de Cabeçalho / Timbrado no PDF (Em vez do texto padrão)</label>
+                    </div>
+
+                    <div id="previewHeaderTimbradoArea" style="margin-top: 10px;"></div>
+
+                    <button class="btn-primary" style="margin-top: 14px;" onclick="salvarDadosEmpresa()">Salvar Configurações da Empresa</button>
                 </div>
 
-                <!-- GERENCIAR ASSINATURAS DIGITALIZADAS -->
+                <!-- GERENCIAR ASSINATURAS DIGITALIZADAS (COM EDICAO E EXCLUSAO) -->
                 <div class="card">
                     <h3>✍️ Gerenciar Assinaturas Salvas</h3>
                     <div class="grid-2">
                         <div>
-                            <label>Nome do Profesional:</label>
+                            <label>Nome do Profissional:</label>
                             <input type="text" id="novoNomeAssinatura" placeholder="Ex: Dra. Ana Paula - Terapias">
                         </div>
                         <div>
-                            <label>Upload da Imagem da Assinatura (Foto/Escaneada):</label>
+                            <label>Upload da Foto da Assinatura (Escaneada):</label>
                             <input type="file" id="novoArquivoAssinatura" accept="image/*">
                         </div>
                     </div>
                     <button class="btn-success" style="margin-top: 14px;" onclick="cadastrarAssinatura()">+ Cadastrar Nova Assinatura</button>
 
-                    <h4 style="margin-top: 20px;">Assinaturas Cadastradas:</h4>
+                    <h4 style="margin-top: 24px; font-size: 16px;">Assinaturas Cadastradas:</h4>
                     <div id="listaAssinaturasCadastradas" style="display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px;"></div>
                 </div>
 
@@ -287,7 +326,7 @@
                             <input type="text" id="novoTituloModelo" placeholder="Ex: Declaração de Acompanhamento">
                         </div>
                     </div>
-                    <label>Texto Padrão (Use {NOME} para o cliente e {DATA} para a data atual):</label>
+                    <label>Texto Padrão (Use {NOME} para o cliente, {CPF} para o documento e {DATA} para a data atual):</label>
                     <textarea id="novoTextoModelo" rows="4" placeholder="Declaramos para os devidos fins que o(a) Sr(a) {NOME} compareceu ao atendimento no dia {DATA}..."></textarea>
                     <button class="btn-primary" style="margin-top: 12px;" onclick="cadastrarModeloDoc()">+ Adicionar Modelo</button>
                 </div>
@@ -341,9 +380,14 @@
     <!-- AREA INVISÍVEL PARA FORMATAR E GERAR O PDF -->
     <div id="pdfPreviewArea">
         <div id="documentoPDF" class="pdf-document">
-            <div class="pdf-header">
-                <h1 id="pdfHeaderNome">CLÍNICA DE SAÚDE</h1>
-                <p id="pdfHeaderSub">Atendimento Especializado</p>
+            
+            <!-- CABEÇALHO IMAGEM OU TEXTO -->
+            <div id="pdfHeaderArea">
+                <div id="pdfHeaderContainerText" class="pdf-header-text">
+                    <h1 id="pdfHeaderNome">CLÍNICA DE SAÚDE</h1>
+                    <p id="pdfHeaderSub">Atendimento Especializado</p>
+                </div>
+                <img id="pdfHeaderImg" class="pdf-header-img" style="display: none;">
             </div>
             
             <div id="pdfTituloDoc" class="pdf-title">DECLARAÇÃO</div>
@@ -376,9 +420,13 @@
 
     <!-- SCRIPT DE FUNCIONAMENTO DO SISTEMA -->
     <script>
-        // BANCO DE DADOS LOCAL (LocalStorage)
         let usuarioLogado = null;
         let itensOrcamentoAtual = [];
+        let tempHeaderImgBase64 = null;
+
+        function execCmd(command, value = null) {
+            document.execCommand(command, false, value);
+        }
 
         function initDatabase() {
             if (!localStorage.getItem('sys_users')) {
@@ -391,8 +439,8 @@
 
             if (!localStorage.getItem('sys_modelos')) {
                 const defaultModelos = [
-                    { id: 1, titulo: 'Declaração de Comparecimento', texto: 'Declaramos para os devidos fins que o(a) Sr(a) {NOME}, inscrito(a) sob o documento nº {CPF}, compareceu a este estabelecimento no dia {DATA} para atendimento especializado.' },
-                    { id: 2, titulo: 'Declaração de Acompanhamento', texto: 'Declaramos que o(a) Sr(a) {NOME} esteve presente nesta data ({DATA}) acompanhando o tratamento médico/terapêutico.' }
+                    { id: 1, titulo: 'Declaração de Comparecimento', texto: 'Declaramos para os devidos fins que o(a) Sr(a) <b>{NOME}</b>, inscrito(a) sob o documento nº <b>{CPF}</b>, compareceu a este estabelecimento no dia {DATA} para atendimento especializado.' },
+                    { id: 2, titulo: 'Declaração de Acompanhamento', texto: 'Declaramos que o(a) Sr(a) <b>{NOME}</b> esteve presente nesta data ({DATA}) acompanhando o tratamento médico/terapêutico.' }
                 ];
                 localStorage.setItem('sys_modelos', JSON.stringify(defaultModelos));
             }
@@ -419,7 +467,9 @@
                 const defaultEmpresa = {
                     nome: 'Clínica Integrada de Saúde & Terapias',
                     sub: 'Psicoterapia • Fonoaudiologia • Terapia Ocupacional',
-                    contato: 'Rua Central, 100 - Centro | Tel: (00) 99999-9999 | CNPJ: 00.000.000/0001-00'
+                    contato: 'Rua Central, 100 - Centro | Tel: (00) 99999-9999 | CNPJ: 00.000.000/0001-00',
+                    headerImg: '',
+                    usaHeaderImg: false
                 };
                 localStorage.setItem('sys_empresa', JSON.stringify(defaultEmpresa));
             }
@@ -486,19 +536,16 @@
             document.getElementById('docData').value = hoje;
             document.getElementById('orcData').value = hoje;
 
-            // Carregar Select de Modelos
             const modelos = JSON.parse(localStorage.getItem('sys_modelos'));
             const selectMod = document.getElementById('selectModeloDoc');
             selectMod.innerHTML = modelos.map(m => `<option value="${m.id}">${m.titulo}</option>`).join('');
             carregarTextoModelo();
 
-            // Carregar Select de Terapias
             const terapias = JSON.parse(localStorage.getItem('sys_terapias'));
             const selectTer = document.getElementById('selectTerapiaCadastrada');
             selectTer.innerHTML = terapias.map(t => `<option value="${t.id}">${t.nome}</option>`).join('');
             preencherPrecoTerapia();
 
-            // Carregar Select de Assinaturas
             const assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
             const selectAssDoc = document.getElementById('selectAssinaturaDoc');
             const selectAssOrc = document.getElementById('selectAssinaturaOrc');
@@ -509,6 +556,17 @@
             
             selectAssDoc.innerHTML = opts;
             selectAssOrc.innerHTML = opts;
+
+            const emp = JSON.parse(localStorage.getItem('sys_empresa'));
+            document.getElementById('empresaNome').value = emp.nome || '';
+            document.getElementById('empresaSub').value = emp.sub || '';
+            document.getElementById('empresaContato').value = emp.contato || '';
+            document.getElementById('empresaUsaHeaderImg').checked = !!emp.usaHeaderImg;
+            tempHeaderImgBase64 = emp.headerImg || '';
+
+            if (tempHeaderImgBase64) {
+                document.getElementById('previewHeaderTimbradoArea').innerHTML = `<img src="${tempHeaderImgBase64}" style="max-height: 80px; border: 1px solid #cbd5e1; padding: 4px;">`;
+            }
         }
 
         function carregarTextoModelo() {
@@ -516,8 +574,18 @@
             const modelos = JSON.parse(localStorage.getItem('sys_modelos'));
             const mod = modelos.find(m => m.id === id);
             if (mod) {
-                document.getElementById('docTextoCorpo').value = mod.texto;
+                document.getElementById('docTextoCorpo').innerHTML = mod.texto;
+                atualizarVariaveisTexto();
             }
+        }
+
+        function atualizarVariaveisTexto() {
+            const nome = document.getElementById('docNomePaciente').value || '[Nome do Cliente]';
+            const cpf = document.getElementById('docCpfPaciente').value || '[CPF]';
+            const data = document.getElementById('docData').value;
+
+            let html = document.getElementById('docTextoCorpo').innerHTML;
+            html = html.replace(/{NOME}/g, nome).replace(/{CPF}/g, cpf).replace(/{DATA}/g, data);
         }
 
         function preencherPrecoTerapia() {
@@ -567,11 +635,23 @@
             document.getElementById('valorTotalOrcamentoDisplay').innerText = `R$ ${total.toFixed(2)}`;
         }
 
-        // GERADOR DE PDF TIMBRADO
+        // GERADOR DE PDF TIMBRADO COM CABEÇALHO PERSONALIZADO
         function prepararHeaderPDF() {
             const emp = JSON.parse(localStorage.getItem('sys_empresa'));
-            document.getElementById('pdfHeaderNome').innerText = emp.nome;
-            document.getElementById('pdfHeaderSub').innerText = emp.sub;
+            const textContainer = document.getElementById('pdfHeaderContainerText');
+            const imgEl = document.getElementById('pdfHeaderImg');
+
+            if (emp.usaHeaderImg && emp.headerImg) {
+                textContainer.style.display = 'none';
+                imgEl.style.display = 'block';
+                imgEl.src = emp.headerImg;
+            } else {
+                textContainer.style.display = 'block';
+                imgEl.style.display = 'none';
+                document.getElementById('pdfHeaderNome').innerText = emp.nome;
+                document.getElementById('pdfHeaderSub').innerText = emp.sub;
+            }
+
             document.getElementById('pdfRodapeContato').innerText = emp.contato;
         }
 
@@ -594,31 +674,24 @@
 
         function gerarPDFDeclaracao() {
             const nome = document.getElementById('docNomePaciente').value.trim();
-            const cpf = document.getElementById('docCpfPaciente').value.trim();
-            let texto = document.getElementById('docTextoCorpo').value;
+            const textoHtml = document.getElementById('docTextoCorpo').innerHTML;
             const data = document.getElementById('docData').value;
 
             if (!nome) { alert('Digite o nome do paciente/cliente!'); return; }
 
             prepararHeaderPDF();
-            
-            // Substituição de variáveis
-            texto = texto.replace(/{NOME}/g, nome).replace(/{CPF}/g, cpf).replace(/{DATA}/g, data);
 
             const selectMod = document.getElementById('selectModeloDoc');
             const tituloDoc = selectMod.options[selectMod.selectedIndex].text;
 
             document.getElementById('pdfTituloDoc').innerText = tituloDoc;
-            document.getElementById('pdfCorpoDoc').innerText = texto;
+            document.getElementById('pdfCorpoDoc').innerHTML = textoHtml;
             document.getElementById('pdfTabelaArea').style.display = 'none';
             document.getElementById('pdfDataDisplay').innerText = `Emissão realizada em ${data}.`;
 
             aplicarAssinaturaPDF('selectAssinaturaDoc');
-
-            // Registrar no Histórico
             registrarHistorico(tituloDoc, nome, 'N/A');
 
-            // Baixar PDF
             const element = document.getElementById('documentoPDF');
             html2pdf().set({
                 margin: 10,
@@ -639,7 +712,7 @@
             prepararHeaderPDF();
 
             document.getElementById('pdfTituloDoc').innerText = 'ORÇAMENTO DE TRATAMENTO / TERAPIAS';
-            document.getElementById('pdfCorpoDoc').innerText = `Apresentamos a proposta de orçamento para a realização dos serviços terapêuticos descritos abaixo, solicitados por ${nome}.`;
+            document.getElementById('pdfCorpoDoc').innerHTML = `Apresentamos a proposta de orçamento para a realização dos serviços terapêuticos descritos abaixo, solicitados por <b>${nome}</b>.`;
             
             document.getElementById('pdfTabelaArea').style.display = 'block';
             
@@ -663,11 +736,8 @@
             document.getElementById('pdfDataDisplay').innerText = `Orçamento válido por 30 dias. Emissão em ${data}.`;
 
             aplicarAssinaturaPDF('selectAssinaturaOrc');
-
-            // Registrar no Histórico
             registrarHistorico('Orçamento de Terapias', nome, `R$ ${total.toFixed(2)}`);
 
-            // Baixar PDF
             const element = document.getElementById('documentoPDF');
             html2pdf().set({
                 margin: 10,
@@ -684,14 +754,7 @@
             const agora = new Date();
             const dataHora = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR');
 
-            historico.unshift({
-                dataHora,
-                tipo,
-                cliente,
-                usuario: usuarioLogado.nome,
-                valor
-            });
-
+            historico.unshift({ dataHora, tipo, cliente, usuario: usuarioLogado.nome, valor });
             localStorage.setItem('sys_historico', JSON.stringify(historico));
         }
 
@@ -713,17 +776,26 @@
             });
         }
 
-        // PAINEL DE CONTROLE (ADMIN)
+        // GERENCIADOR DE ASSINATURAS (EDITAR E EXCLUIR)
         function renderizarPainelAdmin() {
             const assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
             const divAss = document.getElementById('listaAssinaturasCadastradas');
             divAss.innerHTML = '';
 
+            if (assinaturas.length === 0) {
+                divAss.innerHTML = '<p style="color: #64748b; font-size: 14px;">Nenhuma assinatura cadastrada.</p>';
+                return;
+            }
+
             assinaturas.forEach(a => {
                 divAss.innerHTML += `
-                    <div style="border: 1px solid #cbd5e1; padding: 10px; border-radius: 10px; text-align: center; background: #f8fafc;">
-                        <img src="${a.foto}" style="max-height: 50px; display: block; margin: 0 auto 6px;">
-                        <span style="font-size: 12px; font-weight: bold;">${a.nome}</span>
+                    <div class="ass-card">
+                        <img src="${a.foto}">
+                        <span style="font-size: 13px; font-weight: bold; color: #0f172a;">${a.nome}</span>
+                        <div style="display: flex; gap: 6px; margin-top: 6px;">
+                            <button class="btn-warning btn-sm" onclick="editarAssinatura(${a.id})">✏️ Editar</button>
+                            <button class="btn-danger btn-sm" onclick="excluirAssinatura(${a.id})">🗑️ Excluir</button>
+                        </div>
                     </div>
                 `;
             });
@@ -741,10 +813,59 @@
                 assinaturas.push({ id: Date.now(), nome, foto: e.target.result });
                 localStorage.setItem('sys_assinaturas', JSON.stringify(assinaturas));
                 alert('Assinatura cadastrada com sucesso!');
+                document.getElementById('novoNomeAssinatura').value = '';
+                fileInput.value = '';
                 carregarCamposIniciais();
                 renderizarPainelAdmin();
             };
-            reader.readAsDataURL(fileInput.files[0]);
+            reader.readAsDataURL(fileInput.files);
+        }
+
+        function excluirAssinatura(id) {
+            if (confirm('Deseja realmente excluir esta assinatura?')) {
+                let assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
+                assinaturas = assinaturas.filter(a => a.id !== id);
+                localStorage.setItem('sys_assinaturas', JSON.stringify(assinaturas));
+                carregarCamposIniciais();
+                renderizarPainelAdmin();
+            }
+        }
+
+        function editarAssinatura(id) {
+            let assinaturas = JSON.parse(localStorage.getItem('sys_assinaturas'));
+            const ass = assinaturas.find(a => a.id === id);
+            if (!ass) return;
+
+            const novoNome = prompt('Editar Nome do Profissional:', ass.nome);
+            if (novoNome !== null && novoNome.trim() !== '') {
+                ass.nome = novoNome.trim();
+                localStorage.setItem('sys_assinaturas', JSON.stringify(assinaturas));
+                carregarCamposIniciais();
+                renderizarPainelAdmin();
+            }
+        }
+
+        function carregarHeaderTimbrado(event) {
+            const files = event.target.files;
+            if (!files || files.length === 0) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                tempHeaderImgBase64 = e.target.result;
+                document.getElementById('previewHeaderTimbradoArea').innerHTML = `<img src="${tempHeaderImgBase64}" style="max-height: 80px; border: 1px solid #cbd5e1; padding: 4px;">`;
+            };
+            reader.readAsDataURL(files);
+        }
+
+        function salvarDadosEmpresa() {
+            const emp = {
+                nome: document.getElementById('empresaNome').value,
+                sub: document.getElementById('empresaSub').value,
+                contato: document.getElementById('empresaContato').value,
+                headerImg: tempHeaderImgBase64 || '',
+                usaHeaderImg: document.getElementById('empresaUsaHeaderImg').checked
+            };
+            localStorage.setItem('sys_empresa', JSON.stringify(emp));
+            alert('Configurações da empresa salvas com sucesso!');
         }
 
         function cadastrarModeloDoc() {
@@ -787,17 +908,6 @@
             alert(`Usuário ${nome} criado com sucesso!`);
         }
 
-        function salvarDadosEmpresa() {
-            const emp = {
-                nome: document.getElementById('empresaNome').value,
-                sub: document.getElementById('empresaSub').value,
-                contato: document.getElementById('empresaContato').value
-            };
-            localStorage.setItem('sys_empresa', JSON.stringify(emp));
-            alert('Dados da empresa atualizados com sucesso!');
-        }
-
-        // Inicializa o sistema ao carregar a página
         initDatabase();
     </script>
 </body>
